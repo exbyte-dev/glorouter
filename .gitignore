@@ -21,3 +21,14 @@ venv/
 .idea/
 *.swp
 *~
+
+# AI Assistant Files
+REPLICATION_REPORT.md
+.gemini/
+.claude/
+.superpowers/
+
+# Scratch & Local Test Scripts
+test_*.py
+test_report.py
+scratch/
