@@ -74,43 +74,52 @@ The repository contains:
 
 ---
 
-## 5. Roadmap: Features Left to Replicate `zltrouter`
+## 5. Roadmap: Features Replicated from `zltrouter`
 
-### Phase 1: Status & Info Polish
-- [x] **Fix `status` Device Info:** Updated `client.py` and `cli.py` to read `/api/system/deviceinfo` and fallback to `/api/device/basic_information`. Device Name (`B311-221`), Model (`HUAWEI 4G Router 2`), Hardware Version, and Uptime display properly.
-- [x] **Display Connected Clients:** Added `CurrentWifiUser` (e.g. `2 connected`) to `glorouter status`.
+### Phase 1: Status & Info Polish [COMPLETED]
+- [x] **Fix `status` Device Info:** Reads `/api/system/deviceinfo` with fallback to `/api/device/basic_information`. Displays Device Name (`B311-221`), Model (`HUAWEI 4G Router 2`), Hardware Version, and Uptime.
+- [x] **Display Connected Clients:** Displays `CurrentWifiUser` (e.g. `2 connected`) in `glorouter status`.
 
-### Phase 2: Bandwidth & Traffic Statistics (`glorouter traffic`)
+### Phase 2: Bandwidth & Traffic Statistics (`glorouter traffic`) [COMPLETED]
 - [x] **CLI Command `glorouter traffic`:**
   - Prints live download & upload speed (KB/s or MB/s).
   - Prints current session duration, downloaded volume, and uploaded volume.
   - Prints today's usage, monthly usage, and all-time total volume.
-- [ ] **Dashboard Traffic Tiles:** Add real-time upload/download speedometers and total data consumption cards.
+- [x] **Dashboard Traffic Readings:** Live rates, session data, and connection uptime embedded directly in the readings table.
 
-### Phase 3: Cellular Data Switch (`glorouter net`)
+### Phase 3: Cellular Data Switch (`glorouter net`) [COMPLETED]
 - [x] **CLI Commands:**
   - `glorouter net`: Shows current data switch state (Enabled / Disabled) and Operator / Mode (`Glo (4G LTE)`).
   - `glorouter net on`: POST `<request><dataswitch>1</dataswitch></request>` to `/api/dialup/mobile-dataswitch`.
   - `glorouter net off`: POST `<request><dataswitch>0</dataswitch></request>` to `/api/dialup/mobile-dataswitch`.
-- [ ] **Dashboard Toggle:** Add a one-click cellular disconnect/reconnect switch.
+- [x] **Dashboard Toggle:** One-click instant cellular toggle (Data ON / Data OFF) in `#signal`.
 
-### Phase 4: Full SMS Inbox & Management (`glorouter sms`)
+### Phase 4: Full SMS Inbox & Management (`glorouter sms`) [COMPLETED]
 - [x] **CLI Commands:**
   - `glorouter sms count`: Shows inbox count, unread count, and capacity.
   - `glorouter sms send <phone> <text>`: Sends outgoing SMS via `/api/sms/send-sms`.
-  - [ ] `glorouter sms list [--limit 20]`: Inbox message list (requires session auth).
-  - [ ] `glorouter sms rm <id>`: Delete message.
-- [ ] **Dashboard Bulk Actions:** Select all, mark read, and delete messages inline.
+  - `glorouter sms list [--limit 20]`: Full inbox viewer with message ID, sender, timestamp, and unread marker.
+  - `glorouter sms rm <id>`: Deletes SMS messages via `/api/sms/delete-sms`.
+- [x] **Dashboard Bulk Actions:** Full message list, unread badge counter (`24`), select mode with "Select all", inline delete confirmation, and compose/send box.
 
-### Phase 5: Dashboard Extras (Parity with `zlt serve`)
-- [ ] **Walk-Test Signal Strip:** 15-minute rolling canvas line chart tracking signal bar variations while moving the router.
-- [ ] **In-Browser Speed Test:** Cloudflare CORS speed test integration measuring download/upload/latency without external dependencies:
-  - Download: `https://speed.cloudflare.com/__down?bytes=...`
-  - Upload: `https://speed.cloudflare.com/__up`
-- [ ] **Polling Interval Selector:** Toggle polling rate between 1s, 3s, 10s, or Pause.
+### Phase 5: USSD Suite (`glorouter ussd`) [COMPLETED]
+- [x] **CLI Commands:**
+  - `glorouter ussd send <code>`: Sends USSD code and polls `/api/ussd/get` for carrier response text.
+  - `glorouter ussd list`: Lists saved quick-dial USSD codes.
+  - `glorouter ussd save <label> <code>`: Saves USSD codes to `~/.config/glorouter/ussd.json`.
+  - `glorouter ussd run <label>`: Runs saved codes by label.
+  - `glorouter ussd rm <label>`: Removes saved codes.
+- [x] **Dashboard USSD Panel:** One-click quick action buttons, code runner, carrier response output, and saved code manager drawer.
 
-### Phase 6: System Service (`glorouter service`)
-- [ ] **Systemd Service Setup:** Implement `glorouter service install` to generate and enable `~/.config/systemd/user/glorouter.service` so the dashboard auto-starts on login.
+### Phase 6: Dashboard Extras & ZLT Parity (`glorouter serve`) [COMPLETED]
+- [x] **Pinned Header Meter:** Collapsible sticky hero meter showing live signal strength and quality (`excellent`, `good`, `fair`, `poor`).
+- [x] **Walk-Test Signal Strip:** 15-minute rolling SVG line chart tracking signal bar variations while moving the router.
+- [x] **Theme Switcher:** Dark / Light theme toggle with SVG sun/moon icons and `localStorage` persistence.
+- [x] **In-Browser Speed Test:** Cloudflare CORS browser-to-target speed test measuring ping latency, streamed download speed, and upload speed.
+- [x] **Polling Interval Selector:** Toggle polling rate between 1s, 3s, 10s, or Pause.
+
+### Phase 7: System Service (`glorouter service`) [COMPLETED]
+- [x] **Systemd User Service:** `glorouter service install`, `status`, `restart`, `uninstall`, `logs`, and `print-artifact`.
 
 ---
 
