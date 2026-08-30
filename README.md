@@ -23,17 +23,18 @@ Replicates the high-usability architecture of [`zltrouter`](https://github.com/e
 
 ## Installation & Quick Start
 
+Needs [pipx](https://pipx.pypa.io). It puts `glorouter` on your PATH in an isolated environment, and works the same on Linux, macOS, and Windows:
+
 ```bash
-# Clone the repository
+# Install globally from source checkout
 git clone https://github.com/exbyte-dev/glorouter.git
 cd glorouter
+pipx install --editable .
 
-# Create virtual environment and install
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e .
+# Or once published on PyPI:
+# pipx install glorouter
 
-# Configure your router password
+# Configure router credentials interactively
 glorouter init-config
 ```
 
