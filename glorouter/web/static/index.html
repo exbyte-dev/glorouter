@@ -62,12 +62,24 @@
 
   <div id="signal-panel" role="tabpanel" aria-labelledby="tab-signal">
     <section>
-      <h2>Cellular data</h2>
-      <div class="seg" id="seg" role="group" aria-label="Mobile data switch">
-        <button data-mode="on">Data ON</button>
-        <button data-mode="off">Data OFF</button>
+      <h2>Network mode</h2>
+      <div class="seg" id="seg" role="group" aria-label="Network mode">
+        <button data-mode="auto">Auto</button>
+        <button data-mode="lte">4G</button>
+        <button data-mode="4g3g">4G/3G</button>
+        <button data-mode="wcdma">3G</button>
+        <button data-mode="gsm">2G</button>
       </div>
       <div class="hint" id="modehint"></div>
+    </section>
+
+    <section>
+      <h2>Cellular data</h2>
+      <div class="seg" id="dataseg" role="group" aria-label="Cellular data switch">
+        <button data-dataswitch="on">Data ON</button>
+        <button data-dataswitch="off">Data OFF</button>
+      </div>
+      <div class="hint" id="datahint"></div>
     </section>
 
     <section>

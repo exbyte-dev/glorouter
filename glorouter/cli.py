@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 import click
 
-from glorouter.client import GloClient, GloError
+from glorouter.client import GloClient, GloError, BEARER_MAP, BEARER_REVERSE
 from glorouter.config import config_path, load_config, DEFAULT_HOST, DEFAULT_USERNAME
 from glorouter import ussd_store
 from glorouter import service as service_mod
@@ -163,10 +163,11 @@ def traffic(client: GloClient):
 @main.group(invoke_without_command=True)
 @click.pass_context
 def net(ctx):
-    """Manage cellular network and data switch."""
+    """Network-mode (bearer preference) and cellular data switch commands."""
     if ctx.invoked_subcommand is None:
         client: GloClient = ctx.obj
         try:
+            net_info = client.get_net_mode()
             enabled = client.get_mobile_dataswitch()
             plmn = client.get_net_plmn()
             status_data = client.get_monitoring_status()
@@ -176,9 +177,38 @@ def net(ctx):
         switch_str = click.style("Enabled (ON)", fg="green", bold=True) if enabled else click.style("Disabled (OFF)", fg="red", bold=True)
         provider = plmn.get("FullName") or "Glo"
         net_type = parse_net_type(status_data.get("CurrentNetworkTypeEx"))
+        mode_friendly = click.style(net_info["friendly"], fg="cyan", bold=True)
         
-        click.echo(f"Mobile Data:      {switch_str}")
-        click.echo(f"Network Operator: {provider} ({net_type})")
+        click.echo(f"Configured mode : {mode_friendly} ({net_info['configured']})")
+        click.echo(f"Current network : {provider} ({net_type})")
+        click.echo(f"Mobile Data     : {switch_str}")
+
+@net.command("get")
+@click.pass_obj
+def net_get(client: GloClient):
+    """Show the configured network mode."""
+    try:
+        net_info = client.get_net_mode()
+        plmn = client.get_net_plmn()
+        status_data = client.get_monitoring_status()
+    except GloError as e:
+        raise click.ClickException(str(e))
+    
+    provider = plmn.get("FullName") or "Glo"
+    net_type = parse_net_type(status_data.get("CurrentNetworkTypeEx"))
+    click.echo(f"Configured mode : {net_info['friendly']} ({net_info['configured']})")
+    click.echo(f"Current network : {provider} ({net_type})")
+
+@net.command("set")
+@click.argument("mode", type=click.Choice(sorted(BEARER_MAP.keys())))
+@click.pass_obj
+def net_set(client: GloClient, mode: str):
+    """Set network mode: auto|lte|4g|4g3g|wcdma|3g|gsm|2g."""
+    try:
+        confirm = client.set_net_mode(mode)
+        click.echo(f"OK — set to {mode}; router now reports {confirm['friendly']} ({confirm['configured']})")
+    except GloError as e:
+        raise click.ClickException(str(e))
 
 @net.command("on")
 @click.pass_obj

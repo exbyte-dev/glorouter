@@ -12,6 +12,25 @@ import xmltodict
 class GloError(Exception):
     pass
 
+BEARER_MAP: dict[str, str] = {
+    "auto": "00",
+    "lte": "03",
+    "4g": "03",
+    "4g3g": "0302",
+    "wcdma": "02",
+    "3g": "02",
+    "gsm": "01",
+    "2g": "01",
+}
+
+BEARER_REVERSE: dict[str, str] = {
+    "00": "auto",
+    "03": "lte",
+    "0302": "4g3g",
+    "02": "wcdma",
+    "01": "gsm",
+}
+
 class GloClient:
     def __init__(self, host="192.168.8.1", username="admin", password=None):
         load_dotenv(find_dotenv(usecwd=True))
@@ -28,6 +47,47 @@ class GloClient:
         self.session_id = None
         self.tokens = []
         self.is_authenticated = False
+        self._load_session()
+
+    def _save_session(self):
+        try:
+            from glorouter.config import session_path
+            p = session_path()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            payload = {
+                "host": self.host,
+                "session_id": self.session_id,
+                "tokens": self.tokens,
+                "is_authenticated": self.is_authenticated,
+                "ts": int(time.time()),
+            }
+            tmp = p.with_suffix(".tmp")
+            tmp.write_text(json.dumps(payload))
+            tmp.replace(p)
+        except Exception:
+            pass
+
+    def _load_session(self):
+        try:
+            from glorouter.config import session_path
+            p = session_path()
+            if not p.exists():
+                return
+            content = p.read_text().strip()
+            if not content:
+                return
+            payload = json.loads(content)
+            if payload.get("host") != self.host:
+                return
+            if time.time() - payload.get("ts", 0) > 240:
+                return
+            self.session_id = payload.get("session_id")
+            self.tokens = payload.get("tokens", [])
+            self.is_authenticated = payload.get("is_authenticated", False)
+            if self.session_id:
+                self._client.cookies.set("SessionID", self.session_id)
+        except Exception:
+            pass
 
     def _refresh_tokens(self):
         try:
@@ -50,6 +110,7 @@ class GloClient:
         if "SessionID" in res.cookies:
             self.session_id = res.cookies["SessionID"]
             self._client.cookies.set("SessionID", self.session_id)
+        self._save_session()
 
     def _next_token(self) -> str:
         if not self.tokens:
@@ -103,10 +164,11 @@ class GloClient:
             raise GloError(f"Authentication failed (check password): {auth_d['error']}")
 
         self.is_authenticated = True
+        self._save_session()
         return True
 
     def ensure_auth(self):
-        if not self.is_authenticated:
+        if not self.is_authenticated or not self.session_id or not self.tokens:
             self.login()
 
     def _dict_to_xml(self, data: dict, root_tag="request") -> str:
@@ -202,6 +264,32 @@ class GloClient:
     def set_mobile_dataswitch(self, enabled: bool) -> dict:
         val = "1" if enabled else "0"
         return self.post("/api/dialup/mobile-dataswitch", {"dataswitch": val})
+
+    def get_net_mode(self) -> dict:
+        res = self.get("/api/net/net-mode")
+        d = res.get("response", {})
+        mode_val = d.get("NetworkMode", "00")
+        return {
+            "configured": mode_val,
+            "friendly": BEARER_REVERSE.get(mode_val, "unknown"),
+            "raw": d
+        }
+
+    def set_net_mode(self, mode: str) -> dict:
+        mode = mode.lower().strip()
+        if mode not in BEARER_MAP:
+            raise GloError(f"Unknown mode '{mode}' — expected one of {sorted(BEARER_MAP)}")
+        target_val = BEARER_MAP[mode]
+        cur = self.get_net_mode()
+        cur_d = cur.get("raw", {})
+        band = cur_d.get("NetworkBand", "2000000680380")
+        lte_band = cur_d.get("LTEBand", "20000800C5")
+        
+        req_xml = f"<request><NetworkMode>{target_val}</NetworkMode><NetworkBand>{band}</NetworkBand><LTEBand>{lte_band}</LTEBand></request>"
+        res = self.post("/api/net/net-mode", req_xml)
+        if res.get("response") != "OK":
+            raise GloError(f"Router rejected network mode change: {res}")
+        return self.get_net_mode()
 
     def get_sms_count(self) -> dict:
         res = self.get("/api/sms/sms-count")

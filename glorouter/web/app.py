@@ -53,21 +53,42 @@ async def api_status(request: Request):
 async def api_net_get(request: Request):
     client = get_client(request)
     try:
+        net_info = client.get_net_mode()
         enabled = client.get_mobile_dataswitch()
-        return {"enabled": enabled}
+        return {
+            "configured": net_info.get("configured", "00"),
+            "friendly": net_info.get("friendly", "auto"),
+            "enabled": enabled
+        }
     except Exception as e:
         raise HTTPException(status_code=502, detail=str(e))
 
-class NetSwitchBody(BaseModel):
-    enabled: bool
+class NetModeOrSwitchBody(BaseModel):
+    mode: str | None = None
+    enabled: bool | None = None
 
 @app.post("/api/net")
-async def api_net_set(request: Request, body: NetSwitchBody):
+async def api_net_set(request: Request, body: NetModeOrSwitchBody):
     client = get_client(request)
     try:
-        client.set_mobile_dataswitch(body.enabled)
-        enabled = client.get_mobile_dataswitch()
-        return {"enabled": enabled}
+        if body.mode is not None:
+            confirm = client.set_net_mode(body.mode)
+            enabled = client.get_mobile_dataswitch()
+            return {
+                "configured": confirm.get("configured", "00"),
+                "friendly": confirm.get("friendly", "auto"),
+                "enabled": enabled
+            }
+        elif body.enabled is not None:
+            client.set_mobile_dataswitch(body.enabled)
+            net_info = client.get_net_mode()
+            enabled = client.get_mobile_dataswitch()
+            return {
+                "configured": net_info.get("configured", "00"),
+                "friendly": net_info.get("friendly", "auto"),
+                "enabled": enabled
+            }
+        raise HTTPException(status_code=422, detail="Provide either 'mode' or 'enabled'")
     except Exception as e:
         raise HTTPException(status_code=502, detail=str(e))
 

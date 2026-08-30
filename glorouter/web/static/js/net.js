@@ -1,49 +1,80 @@
-/* Cellular data switcher for GloRouter */
+/* Network mode and cellular data switcher for GloRouter */
 
 (function (zlt) {
   "use strict";
   const $ = zlt.$;
-  const hint = $('modehint');
+  const modeHint = $('modehint');
+  const dataHint = $('datahint');
 
   let modeBusy = false;
-  const segButtons = () => document.querySelectorAll('#seg button');
+  let dataBusy = false;
 
-  function markMode(mode) {
-    segButtons().forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  const segModeButtons = () => document.querySelectorAll('#seg button');
+  const segDataButtons = () => document.querySelectorAll('#dataseg button');
+
+  function markMode(friendly) {
+    segModeButtons().forEach(b => b.classList.toggle('active', b.dataset.mode === friendly));
   }
 
-  async function loadMode() {
+  function markData(state) {
+    const mode = state ? 'on' : 'off';
+    segDataButtons().forEach(b => b.classList.toggle('active', b.dataset.dataswitch === mode));
+  }
+
+  async function loadNet() {
     try {
       const j = await zlt.fetchJSON('/api/net');
-      const active = j.enabled ? 'on' : 'off';
-      markMode(active);
-      hint.textContent = j.enabled ? 'Mobile cellular data is active' : 'Mobile cellular data is disabled';
+      markMode(j.friendly);
+      modeHint.textContent = j.configured ? `router reports ${j.friendly || j.configured}` : '';
+      markData(j.enabled);
+      dataHint.textContent = j.enabled ? 'Cellular connection is active' : 'Cellular data is disconnected';
     } catch (e) {
-      hint.textContent = 'Data switch: ' + e.message;
+      modeHint.textContent = 'Mode: ' + e.message;
     }
   }
 
-  segButtons().forEach(btn => {
+  // Network mode buttons
+  segModeButtons().forEach(btn => {
     btn.addEventListener('click', async () => {
       if (modeBusy) return;
       modeBusy = true;
-      segButtons().forEach(b => b.disabled = true);
-      const targetState = btn.dataset.mode === 'on';
-      hint.textContent = targetState ? 'Enabling data…' : 'Disabling data…';
+      segModeButtons().forEach(b => b.disabled = true);
+      modeHint.textContent = 'Setting ' + btn.textContent + '…';
       try {
-        const j = await zlt.postJSON('/api/net', { enabled: targetState });
-        const active = j.enabled ? 'on' : 'off';
-        markMode(active);
-        hint.textContent = j.enabled ? 'Cellular data enabled' : 'Cellular data disabled';
+        const j = await zlt.postJSON('/api/net', { mode: btn.dataset.mode });
+        markMode(j.friendly);
+        modeHint.textContent = `Set — router reports ${j.friendly || j.configured}`;
       } catch (e) {
-        hint.textContent = 'Failed: ' + e.message;
-        loadMode();
+        modeHint.textContent = 'Mode set failed: ' + e.message;
+        loadNet();
       } finally {
         modeBusy = false;
-        segButtons().forEach(b => b.disabled = false);
+        segModeButtons().forEach(b => b.disabled = false);
       }
     });
   });
 
-  loadMode();
+  // Data switch buttons
+  segDataButtons().forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (dataBusy) return;
+      dataBusy = true;
+      segDataButtons().forEach(b => b.disabled = true);
+      const target = btn.dataset.dataswitch === 'on';
+      dataHint.textContent = target ? 'Enabling cellular data…' : 'Disabling cellular data…';
+      try {
+        const j = await zlt.postJSON('/api/net', { enabled: target });
+        markData(j.enabled);
+        dataHint.textContent = j.enabled ? 'Cellular connection active' : 'Cellular data disconnected';
+      } catch (e) {
+        dataHint.textContent = 'Switch failed: ' + e.message;
+        loadNet();
+      } finally {
+        dataBusy = false;
+        segDataButtons().forEach(b => b.disabled = false);
+      }
+    });
+  });
+
+  loadNet();
 })(window.zlt);
