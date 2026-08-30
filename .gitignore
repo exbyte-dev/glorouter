@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Virtual Environment
+.venv/
+env/
+venv/
+
+# Environment Variables & Local Secrets
+.env
+.env.local
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*~

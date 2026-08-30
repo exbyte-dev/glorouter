@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GloRouter Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="background-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <div class="app-container">
+        <header class="glass-header">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+                <span>GloRouter</span>
+            </div>
+            <nav class="tabs">
+                <button class="tab active" data-tab="status">Status</button>
+                <button class="tab" data-tab="sms">Messages</button>
+            </nav>
+        </header>
+
+        <main class="content-area">
+            <!-- Status Tab -->
+            <section id="status-tab" class="tab-pane active">
+                <div class="glass-card overview-card">
+                    <h2>Network Overview</h2>
+                    <div class="metrics-grid">
+                        <div class="metric">
+                            <span class="label">Connection</span>
+                            <span class="value" id="val-connection">Loading...</span>
+                        </div>
+                        <div class="metric">
+                            <span class="label">Signal Bars</span>
+                            <div class="signal-bars" id="val-signal-bars">
+                                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                            </div>
+                        </div>
+                        <div class="metric">
+                            <span class="label">Network Mode</span>
+                            <span class="value" id="val-network-type">Loading...</span>
+                        </div>
+                        <div class="metric">
+                            <span class="label">RSSI</span>
+                            <span class="value" id="val-rssi">-- dBm</span>
+                        </div>
+                        <div class="metric">
+                            <span class="label">RSRP</span>
+                            <span class="value" id="val-rsrp">-- dBm</span>
+                        </div>
+                        <div class="metric">
+                            <span class="label">SINR</span>
+                            <span class="value" id="val-sinr">-- dB</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card info-card">
+                    <h2>Device Information</h2>
+                    <ul class="info-list">
+                        <li><strong>Device:</strong> <span id="val-device-name">--</span></li>
+                        <li><strong>Hardware:</strong> <span id="val-hw-version">--</span></li>
+                        <li><strong>Software:</strong> <span id="val-sw-version">--</span></li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- SMS Tab -->
+            <section id="sms-tab" class="tab-pane">
+                <div class="glass-card compose-card">
+                    <h2>New Message</h2>
+                    <div class="form-group">
+                        <input type="text" id="sms-phone" placeholder="Phone Number" class="glass-input">
+                        <textarea id="sms-content" placeholder="Type your message..." class="glass-input" rows="3"></textarea>
+                        <button id="sms-send-btn" class="glass-button primary">Send</button>
+                    </div>
+                </div>
+
+                <div class="glass-card inbox-card">
+                    <h2>Inbox</h2>
+                    <div id="sms-list" class="sms-list">
+                        <div class="loading-spinner">Loading messages...</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="/static/app.js"></script>
+</body>
+</html>
