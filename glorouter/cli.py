@@ -230,6 +230,31 @@ def sms_count(client: GloClient):
     click.echo(f"  Inbox Messages:   {inbox}")
     click.echo(f"  Storage Capacity: {inbox} / {max_cap}")
 
+@sms.command("list")
+@click.option("--limit", default=20, show_default=True, help="Number of messages to display")
+@click.pass_obj
+def sms_list(client: GloClient, limit: int):
+    """Show the inbox, newest first."""
+    try:
+        msgs = client.get_sms_list(page_index=1, read_count=limit)
+    except GloError as e:
+        raise click.ClickException(str(e))
+
+    if not msgs:
+        click.echo("(no messages in inbox)")
+        return
+
+    click.echo(click.style(f"SMS Inbox ({len(msgs)} messages)", fg="cyan", bold=True))
+    for m in msgs:
+        status_tag = click.style("* ", fg="yellow", bold=True) if m["unread"] else "  "
+        id_str = click.style(f"[{m['id']}]", fg="blue")
+        sender_str = click.style(f"{m['phone']:<15}", fg="green", bold=True)
+        date_str = click.style(f"{m['date']}", fg="white", dim=True)
+        click.echo(f"{status_tag}{id_str} {sender_str} {date_str}")
+        for line in m["content"].splitlines():
+            click.echo(f"     {line}")
+        click.echo("")
+
 @sms.command("send")
 @click.argument("number")
 @click.argument("text")
@@ -242,6 +267,17 @@ def sms_send(client: GloClient, number: str, text: str):
             click.echo(click.style(f"SMS sent successfully to {number}!", fg="green"))
         else:
             click.echo(f"Response: {res}")
+    except GloError as e:
+        raise click.ClickException(str(e))
+
+@sms.command("rm")
+@click.argument("ids", nargs=-1, required=True)
+@click.pass_obj
+def sms_rm(client: GloClient, ids: tuple[str, ...]):
+    """Delete messages permanently by ID (e.g. glorouter sms rm 40041 40040)."""
+    try:
+        client.delete_sms(list(ids))
+        click.echo(click.style(f"Deleted {len(ids)} message(s) successfully.", fg="green"))
     except GloError as e:
         raise click.ClickException(str(e))
 
@@ -285,13 +321,10 @@ def ussd_rm(label: str):
 def ussd_send(client: GloClient, code: str):
     """Send a USSD code (e.g. glorouter ussd send "*310#")."""
     try:
-        res = client.post("/api/ussd/send", {"content": code, "codeType": "CodeTypeRequest", "timeout": ""})
-        if res.get("response") == "OK":
-            get_res = client.get("/api/ussd/get")
-            content = get_res.get("response", {}).get("content", f"USSD code {code} sent.")
-            click.echo(content)
-        else:
-            click.echo(f"Response: {res}")
+        click.echo(f"Sending USSD code {code}...")
+        res = client.ussd_send(code)
+        click.echo(click.style("\nUSSD Response:", fg="green", bold=True))
+        click.echo(res)
     except Exception as e:
         raise click.ClickException(str(e))
 
@@ -304,13 +337,10 @@ def ussd_run(client: GloClient, label: str):
     if match is None:
         raise click.ClickException(f"No saved code labelled '{label}'")
     try:
-        res = client.post("/api/ussd/send", {"content": match["code"], "codeType": "CodeTypeRequest", "timeout": ""})
-        if res.get("response") == "OK":
-            get_res = client.get("/api/ussd/get")
-            content = get_res.get("response", {}).get("content", f"USSD code {match['code']} sent.")
-            click.echo(content)
-        else:
-            click.echo(f"Response: {res}")
+        click.echo(f"Running '{match['label']}' ({match['code']})...")
+        res = client.ussd_send(match["code"])
+        click.echo(click.style("\nUSSD Response:", fg="green", bold=True))
+        click.echo(res)
     except Exception as e:
         raise click.ClickException(str(e))
 

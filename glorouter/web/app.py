@@ -11,7 +11,6 @@ from glorouter import ussd_store
 
 app = FastAPI(title="GloRouter Dashboard")
 
-# Resolve static files directory
 static_dir = Path(__file__).resolve().parent / "static"
 app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
@@ -88,32 +87,18 @@ async def api_sms_list(request: Request):
     try:
         counts = client.get_sms_count()
         unread_count = int(counts.get("LocalUnread", 0) or 0)
+        raw_msgs = client.get_sms_list(page_index=1, read_count=50)
         
-        # Try fetching full list if supported
         messages = []
-        try:
-            req_data = {
-                "PageIndex": 1,
-                "ReadCount": 20,
-                "BoxType": 1,
-                "SortType": 0,
-                "Ascending": 0,
-                "UnreadPreferred": 1
-            }
-            res = client.post("/api/sms/sms-list", req_data)
-            msgs = res.get("response", {}).get("Messages", {}).get("Message", [])
-            if isinstance(msgs, dict):
-                msgs = [msgs]
-            for m in msgs:
-                messages.append({
-                    "id": m.get("Index", "0"),
-                    "number": m.get("Phone", "Unknown"),
-                    "text": m.get("Content", ""),
-                    "time": m.get("Date", ""),
-                    "unread": str(m.get("Smstat", "")) == "0"
-                })
-        except Exception:
-            pass
+        for m in raw_msgs:
+            messages.append({
+                "id": m["id"],
+                "number": m["phone"],
+                "text": m["content"],
+                "date": m["date"],
+                "unread": m["unread"],
+                "outgoing": False
+            })
 
         return {
             "unread": unread_count,
@@ -152,12 +137,7 @@ async def api_sms_read(request: Request, body: SmsIdsBody):
 async def api_sms_delete(request: Request, body: SmsIdsBody):
     client = get_client(request)
     try:
-        # On Huawei routers, delete uses /api/sms/delete-sms with <Index>
-        for id_val in body.ids:
-            try:
-                client.post("/api/sms/delete-sms", {"Index": id_val})
-            except Exception:
-                pass
+        client.delete_sms(body.ids)
         return {"ok": True, "count": len(body.ids)}
     except Exception as e:
         raise HTTPException(status_code=502, detail=str(e))
@@ -198,24 +178,23 @@ async def api_ussd_send(request: Request, body: UssdSendBody):
     if not code:
         raise HTTPException(status_code=422, detail="Empty USSD code")
     try:
-        # Huawei USSD command
-        res = client.post("/api/ussd/send", {"content": code, "codeType": "CodeTypeRequest", "timeout": ""})
-        if res.get("response") == "OK":
-            # Query /api/ussd/get
-            get_res = client.get("/api/ussd/get")
-            content = get_res.get("response", {}).get("content", f"USSD code {code} sent.")
-            return {"text": content, "state": "done"}
-        return {"text": f"USSD response: {res}", "state": "done"}
+        text = client.ussd_send(code)
+        # Check if text looks like a prompt or final response
+        return {"text": text, "state": "done"}
     except Exception as e:
-        # Return friendly message if USSD is unsupported on this firmware build
-        return {"text": f"USSD not supported on this firmware build ({e})", "state": "error"}
+        return {"text": str(e), "state": "error"}
 
 class UssdReplyBody(BaseModel):
     text: str
 
 @app.post("/api/ussd/reply")
 async def api_ussd_reply(request: Request, body: UssdReplyBody):
-    return {"text": f"Replied: {body.text}", "state": "done"}
+    client = get_client(request)
+    try:
+        text = client.ussd_send(body.text)
+        return {"text": text, "state": "done"}
+    except Exception as e:
+        return {"text": str(e), "state": "error"}
 
 @app.post("/api/ussd/cancel")
 async def api_ussd_cancel():

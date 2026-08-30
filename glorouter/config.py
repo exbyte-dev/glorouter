@@ -81,9 +81,11 @@ def load_speedtest_config() -> SpeedtestConfig:
 
 def load_config() -> Config:
     resolve = _resolver()
-    host = resolve("HOST", resolve("GLO_HOST", DEFAULT_HOST)) or DEFAULT_HOST
+    host = resolve("GLO_HOST", resolve("HOST", DEFAULT_HOST)) or DEFAULT_HOST
+    username = resolve("GLO_USERNAME", "admin") or "admin"
+    password = resolve("GLO_PASSWORD", resolve("PASSWORD"))
     return Config(
         host=host.rstrip("/"),
-        username=resolve("USERNAME", resolve("GLO_USERNAME", DEFAULT_USERNAME)) or DEFAULT_USERNAME,
-        password=resolve("PASSWORD", resolve("GLO_PASSWORD")),
+        username=username,
+        password=password,
     )
