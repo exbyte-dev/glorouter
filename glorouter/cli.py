@@ -1,6 +1,15 @@
+from __future__ import annotations
+
 import json
+import os
+import sys
+from pathlib import Path
 import click
+
 from glorouter.client import GloClient, GloError
+from glorouter.config import config_path, load_config, DEFAULT_HOST, DEFAULT_USERNAME
+from glorouter import ussd_store
+from glorouter import service as service_mod
 
 def format_bytes(bytes_val) -> str:
     try:
@@ -63,7 +72,8 @@ def render_signal_bars(bars_str) -> str:
 @click.pass_context
 def main(ctx):
     """Glo Router CLI for Huawei HiLink CPE devices."""
-    ctx.obj = GloClient()
+    cfg = load_config()
+    ctx.obj = GloClient(host=cfg.host, username=cfg.username, password=cfg.password)
 
 @main.command()
 @click.pass_obj
@@ -196,6 +206,7 @@ def net_off(client: GloClient):
     except GloError as e:
         raise click.ClickException(str(e))
 
+# --- SMS Commands ---
 @main.group()
 def sms():
     """Manage router SMS inbox and messages."""
@@ -220,20 +231,161 @@ def sms_count(client: GloClient):
     click.echo(f"  Storage Capacity: {inbox} / {max_cap}")
 
 @sms.command("send")
-@click.argument("phone")
-@click.argument("message")
+@click.argument("number")
+@click.argument("text")
 @click.pass_obj
-def sms_send(client: GloClient, phone: str, message: str):
+def sms_send(client: GloClient, number: str, text: str):
     """Send an SMS via the router (e.g. glorouter sms send 08051234567 "Hello")."""
     try:
-        res = client.send_sms(phone, message)
+        res = client.send_sms(number, text)
         if res.get("response") == "OK":
-            click.echo(click.style(f"SMS sent successfully to {phone}!", fg="green"))
+            click.echo(click.style(f"SMS sent successfully to {number}!", fg="green"))
         else:
             click.echo(f"Response: {res}")
     except GloError as e:
         raise click.ClickException(str(e))
 
+# --- USSD Commands ---
+@main.group()
+def ussd():
+    """Send USSD codes and manage saved ones."""
+    pass
+
+@ussd.command("list")
+def ussd_list():
+    """List saved USSD codes."""
+    codes = ussd_store.load_codes()
+    if not codes:
+        click.echo("(no saved codes)")
+        return
+    width = max(len(c["label"]) for c in codes)
+    for c in codes:
+        click.echo(f"  {c['label']:<{width}}  {c['code']}")
+
+@ussd.command("save")
+@click.argument("label")
+@click.argument("code")
+def ussd_save(label: str, code: str):
+    """Save a USSD code under a friendly label."""
+    ussd_store.save_code(label, code)
+    click.echo(f"Saved '{label}': {code}")
+
+@ussd.command("rm")
+@click.argument("label")
+def ussd_rm(label: str):
+    """Remove a saved USSD code by label."""
+    if ussd_store.remove_code(label):
+        click.echo(f"Removed '{label}'")
+    else:
+        raise click.ClickException(f"No saved code labelled '{label}'")
+
+@ussd.command("send")
+@click.argument("code")
+@click.pass_obj
+def ussd_send(client: GloClient, code: str):
+    """Send a USSD code (e.g. glorouter ussd send "*310#")."""
+    try:
+        res = client.post("/api/ussd/send", {"content": code, "codeType": "CodeTypeRequest", "timeout": ""})
+        if res.get("response") == "OK":
+            get_res = client.get("/api/ussd/get")
+            content = get_res.get("response", {}).get("content", f"USSD code {code} sent.")
+            click.echo(content)
+        else:
+            click.echo(f"Response: {res}")
+    except Exception as e:
+        raise click.ClickException(str(e))
+
+@ussd.command("run")
+@click.argument("label")
+@click.pass_obj
+def ussd_run(client: GloClient, label: str):
+    """Run a saved USSD code by label."""
+    match = next((c for c in ussd_store.load_codes() if c["label"].lower() == label.strip().lower()), None)
+    if match is None:
+        raise click.ClickException(f"No saved code labelled '{label}'")
+    try:
+        res = client.post("/api/ussd/send", {"content": match["code"], "codeType": "CodeTypeRequest", "timeout": ""})
+        if res.get("response") == "OK":
+            get_res = client.get("/api/ussd/get")
+            content = get_res.get("response", {}).get("content", f"USSD code {match['code']} sent.")
+            click.echo(content)
+        else:
+            click.echo(f"Response: {res}")
+    except Exception as e:
+        raise click.ClickException(str(e))
+
+# --- Config Initialization ---
+@main.command("init-config")
+@click.option("--host", default=DEFAULT_HOST, show_default=True)
+@click.option("--username", default=DEFAULT_USERNAME, show_default=True)
+@click.password_option(confirmation_prompt=False, help="Router admin password")
+def init_config(host: str, username: str, password: str):
+    """Write ~/.config/glorouter/config (chmod 600)."""
+    path = config_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        content = f"GLO_HOST={host}\nGLO_USERNAME={username}\nGLO_PASSWORD={password}\n"
+        fd = os.open(path, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(content)
+    except OSError as exc:
+        raise click.ClickException(f"Could not write {path}: {exc}")
+    click.echo(f"Wrote {path}")
+
+# --- Service Management ---
+@main.group("service")
+def service():
+    """Manage the dashboard systemd background service."""
+    pass
+
+@service.command("install")
+@click.option("--host", default=service_mod.DEFAULT_BIND, show_default=True)
+@click.option("--port", default=service_mod.DEFAULT_PORT, show_default=True)
+def service_install(host: str, port: int):
+    """Install and start the glorouter systemd service."""
+    try:
+        path = service_mod.install(bind_host=host, port=port)
+        click.echo(f"Installed and started systemd service at {path}")
+    except service_mod.ServiceError as exc:
+        raise click.ClickException(str(exc))
+
+@service.command("status")
+def service_status():
+    """Show status of the systemd service."""
+    click.echo(service_mod.status())
+
+@service.command("restart")
+def service_restart():
+    """Restart the systemd service."""
+    try:
+        service_mod.restart()
+        click.echo("Restarted glorouter-web.service")
+    except service_mod.ServiceError as exc:
+        raise click.ClickException(str(exc))
+
+@service.command("uninstall")
+def service_uninstall():
+    """Stop, disable, and remove the systemd service."""
+    try:
+        service_mod.uninstall()
+        click.echo("Uninstalled glorouter-web.service")
+    except service_mod.ServiceError as exc:
+        raise click.ClickException(str(exc))
+
+@service.command("logs")
+@click.option("-n", "--lines", default=50, show_default=True, help="Number of journal lines")
+def service_logs(lines: int):
+    """View recent systemd service logs."""
+    click.echo(service_mod.logs(lines=lines))
+
+@service.command("print-artifact")
+@click.option("--host", default=service_mod.DEFAULT_BIND, show_default=True)
+@click.option("--port", default=service_mod.DEFAULT_PORT, show_default=True)
+def service_print_artifact(host: str, port: int):
+    """Print the systemd unit file content."""
+    click.echo(service_mod.render_systemd_service(host, port))
+
+# --- Passthrough & Serve ---
 @main.command()
 @click.argument("endpoint")
 @click.pass_obj
@@ -248,8 +400,8 @@ def get(client: GloClient, endpoint: str):
         raise click.ClickException(str(e))
 
 @main.command()
-@click.option("--host", default="127.0.0.1", help="Host to bind to")
-@click.option("--port", default=8464, help="Port to bind to")
+@click.option("--host", default="127.0.0.1", show_default=True, help="Host to bind to")
+@click.option("--port", default=8464, show_default=True, help="Port to bind to")
 @click.pass_obj
 def serve(client: GloClient, host: str, port: int):
     """Serve the local web dashboard."""

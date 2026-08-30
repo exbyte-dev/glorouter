@@ -15,10 +15,12 @@ class LoginError(GloError):
 class GloClient:
     def __init__(self, host="192.168.8.1", username="admin", password=None):
         load_dotenv()
-        self.host = host
-        self.username = username
-        self.password = password or os.getenv("PASSWORD")
-        self.base_url = f"http://{self.host}"
+        if host.startswith("http://") or host.startswith("https://"):
+            self.base_url = host.rstrip("/")
+            self.host = host.split("://", 1)[1].rstrip("/")
+        else:
+            self.host = host.rstrip("/")
+            self.base_url = f"http://{self.host}"
         
         self._client = httpx.Client(base_url=self.base_url)
         self.session_id = None

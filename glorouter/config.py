@@ -2,7 +2,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-DEFAULT_HOST = "http://192.168.8.1"
+DEFAULT_HOST = "192.168.8.1"
 DEFAULT_USERNAME = "admin"
 
 DEFAULT_SPEEDTEST_DOWN_URL = "https://speed.cloudflare.com/__down"
