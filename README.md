@@ -31,8 +31,6 @@ git clone https://github.com/exbyte-dev/glorouter.git
 cd glorouter
 pipx install --editable .
 
-# Or once published on PyPI:
-# pipx install glorouter
 
 # Configure router credentials interactively
 glorouter init-config
