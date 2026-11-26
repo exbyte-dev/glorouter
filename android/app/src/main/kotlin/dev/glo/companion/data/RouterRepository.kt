@@ -8,6 +8,7 @@ import dev.glo.companion.net.LoginFailed
 import dev.glo.companion.net.NetworkMode
 import dev.glo.companion.net.RouterCredentials
 import dev.glo.companion.net.RouterException
+import dev.glo.companion.net.RouterBusy
 import dev.glo.companion.net.RouterRejected
 import dev.glo.companion.net.SmsMessage
 import dev.glo.companion.net.UssdResult
@@ -44,6 +45,17 @@ class RouterRepository(
     private var cachedClient: HiLinkClient? = null
     private var cachedCredentials: RouterCredentials? = null
 
+    /**
+     * Drops the client, and with it any remembered refusal, so the next call
+     * logs in afresh. Called when the user saves settings or taps Try again:
+     * saving the *same* password must still be allowed one more attempt,
+     * which comparing credentials alone would never give it.
+     */
+    suspend fun reset() = mutex.withLock {
+        cachedClient = null
+        cachedCredentials = null
+    }
+
     private suspend fun client(): HiLinkClient = mutex.withLock {
         val credentials = credentialsProvider()
         val existing = cachedClient
@@ -69,11 +81,20 @@ class RouterRepository(
     suspend fun snapshot(): RouterSnapshot {
         val client = client()
         var note: String? = null
+        var issue: LoginIssue? = null
+        var code: String? = null
         val authed = try {
             client.ensureAuth()
             true
         } catch (e: LoginFailed) {
             note = e.message
+            code = e.code
+            issue = when {
+                e is RouterBusy -> LoginIssue.BUSY
+                e.code == LOCKED_CODE -> LoginIssue.LOCKED
+                e.code in HiLinkProtocol.BAD_CREDENTIAL_CODES -> LoginIssue.WRONG_PASSWORD
+                else -> LoginIssue.OTHER
+            }
             false
         }
 
@@ -92,7 +113,7 @@ class RouterRepository(
         )
         val mode = if (authed) optional { readMode(client, routerStatus.networkType) } else null
         val data = if (authed) optional { readDataSwitch(client) } else null
-        return RouterSnapshot(routerStatus, mode, data)
+        return RouterSnapshot(routerStatus.copy(loginIssue = issue, loginCode = code), mode, data)
     }
 
     private suspend fun readMode(client: HiLinkClient, current: String) =
@@ -149,6 +170,9 @@ class RouterRepository(
         // glorouter's fallbacks, used only if the router omits its own masks.
         private const val DEFAULT_NETWORK_BAND = "2000000680380"
         private const val DEFAULT_LTE_BAND = "20000800C5"
+
+        /** ERROR_LOGIN_TOO_MANY_TIMES: the account is locked for a while. */
+        private const val LOCKED_CODE = "108007"
 
         fun from(settingsStore: SettingsStore): RouterRepository {
             var demo = false

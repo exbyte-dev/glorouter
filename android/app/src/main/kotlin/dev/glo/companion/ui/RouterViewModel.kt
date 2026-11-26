@@ -168,9 +168,21 @@ class RouterViewModel(application: Application) : AndroidViewModel(application) 
     fun saveSettings(host: String, username: String, password: String) {
         viewModelScope.launch {
             settingsStore.save(host, username, password)
+            // A fresh client even if nothing changed: re-saving the same
+            // password is how someone says "try again".
+            repository.reset()
             // Credentials changed, so nothing on screen is trustworthy any more.
             consecutiveFailures = 0
             _state.value = StatusUiState()
+            refresh()
+        }
+    }
+
+    /** One more sign-in attempt, on request. Never automatic after a refusal. */
+    fun retrySignIn() {
+        viewModelScope.launch {
+            repository.reset()
+            consecutiveFailures = 0
             refresh()
         }
     }

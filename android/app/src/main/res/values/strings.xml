@@ -154,8 +154,6 @@
     <string name="internet_ok">Internet is working</string>
     <string name="internet_connecting">Connecting to the internet…</string>
     <string name="internet_down">No internet right now</string>
-    <string name="signin_hint">Couldn\'t sign in to the router, so some details are hidden.</string>
-    <string name="signin_fix">Fix</string>
     <string name="more_show">More options</string>
     <string name="more_hide">Fewer options</string>
     <string name="err_unreachable">Can\'t reach the router. Is this phone on its Wi-Fi?</string>
@@ -166,4 +164,11 @@
     <string name="sms_parts">Sends as %1$d texts</string>
     <string name="speed_note_short">Uses about 35 MB of data.</string>
     <string name="usage_month_title">Used this month</string>
+    <string name="signin_wrong_password">The router says the password is wrong.</string>
+    <string name="signin_locked">Too many wrong passwords, so the router has locked sign-in for a while.</string>
+    <string name="signin_busy">Someone else is signed in to the router, maybe a browser or a computer. Close it, then try again.</string>
+    <string name="signin_other">Couldn\'t sign in to the router.</string>
+    <string name="signin_code">(error %1$s)</string>
+    <string name="signin_fix_password">Fix password</string>
+    <string name="signin_retry">Try again</string>
 </resources>

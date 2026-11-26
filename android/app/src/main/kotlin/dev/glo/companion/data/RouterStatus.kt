@@ -52,6 +52,9 @@ data class TrafficStats(
     }
 }
 
+/** Why signing in failed, in terms a person can act on. */
+enum class LoginIssue { WRONG_PASSWORD, LOCKED, BUSY, OTHER }
+
 /** One poll's worth of router state. */
 data class RouterStatus(
     val authed: Boolean,
@@ -72,6 +75,10 @@ data class RouterStatus(
     val wifiClients: String,
     val connection: ConnectionState,
     val traffic: TrafficStats?,
+    /** Set when sign-in failed; the bars still show without it. */
+    val loginIssue: LoginIssue? = null,
+    /** The router's error code for [loginIssue], for the curious and for bug reports. */
+    val loginCode: String? = null,
 ) {
     val hasService: Boolean get() = !networkType.equals(NO_SERVICE, ignoreCase = true)
 

@@ -48,6 +48,7 @@ class HiLinkClient(
     private val tokens = ArrayDeque<String>()
     private var authenticated = false
     private var refusedReason: String? = null
+    private var refusedCode: String? = null
     private var busyUntil = 0L
 
     val isAuthenticated: Boolean get() = authenticated
@@ -80,7 +81,7 @@ class HiLinkClient(
     }
 
     private suspend fun loginUnlocked() {
-        refusedReason?.let { throw LoginFailed(it) }
+        refusedReason?.let { throw LoginFailed(it, refusedCode) }
         if (credentials.password.isEmpty()) throw LoginFailed("No router password saved, so there is nothing to log in with.")
         if (clock() < busyUntil) throw RouterBusy()
 
@@ -117,9 +118,10 @@ class HiLinkClient(
                 val reason = "The router rejected the username or password (error $code). " +
                     "Check them in Settings; the app will not try again until they are saved."
                 refusedReason = reason
-                throw LoginFailed(reason)
+                refusedCode = code
+                throw LoginFailed(reason, code)
             }
-            else -> throw LoginFailed("The router refused the login (error $code).")
+            else -> throw LoginFailed("The router refused the login (error $code).", code)
         }
     }
 

@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.glo.companion.R
 import dev.glo.companion.data.ConnectionState
+import dev.glo.companion.data.LoginIssue
 import dev.glo.companion.data.NetModeState
 import dev.glo.companion.data.RouterStatus
 import dev.glo.companion.data.SignalHistory
@@ -73,6 +74,7 @@ fun SignalTab(
     onSetData: (Boolean) -> Unit,
     onRefresh: () -> Unit,
     onOpenSettings: () -> Unit,
+    onRetrySignIn: () -> Unit,
 ) {
     PullToRefreshBox(
         isRefreshing = state.refreshing && state.everLoaded,
@@ -100,7 +102,9 @@ fun SignalTab(
             }
 
             // Signed out still shows the bars; say so once, with the fix.
-            if (status != null && !status.authed) SignInHint(onOpenSettings)
+            if (status != null && !status.authed) {
+                SignInHint(status.loginIssue, status.loginCode, onOpenSettings, onRetrySignIn)
+            }
 
             // Everything a non-technical person never needs, folded away.
             MoreSection {
@@ -151,36 +155,42 @@ fun HeroCard(status: RouterStatus?, everLoaded: Boolean) {
                     contentDescription = stringResource(
                         R.string.status_bars_description, word, reading.bars, SignalLevel.MAX_BARS,
                     ),
-                    barWidth = 14.dp,
-                    shortestBar = 16.dp,
-                    barStep = 14.dp,
-                    gap = 7.dp,
+                    barWidth = 12.dp,
+                    shortestBar = 14.dp,
+                    barStep = 12.dp,
+                    gap = 6.dp,
                 )
-                Spacer(Modifier.width(24.dp))
+                Spacer(Modifier.width(20.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.hero_signal),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.hero_signal),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        friendlyNetwork(status.networkType)?.let { network ->
+                            Spacer(Modifier.width(8.dp))
+                            androidx.compose.material3.Surface(
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                shape = MaterialTheme.shapes.small,
+                            ) {
+                                Text(
+                                    network,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                    }
+                    // One line, always: "Excellent" must never break mid-word.
                     Text(
                         text = word,
-                        style = MaterialTheme.typography.displaySmall,
+                        style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = tint,
+                        maxLines = 1,
+                        softWrap = false,
                     )
-                }
-                friendlyNetwork(status.networkType)?.let { network ->
-                    androidx.compose.material3.Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = MaterialTheme.shapes.small,
-                    ) {
-                        Text(
-                            network,
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
-                    }
                 }
             }
             LinearProgressIndicator(
@@ -215,21 +225,39 @@ private fun InternetLine(connection: ConnectionState) {
     }
 }
 
+/**
+ * Says why sign-in failed and offers the one thing that helps. A wrong
+ * password is never retried by itself (the router locks the account), so
+ * that case points at Settings; the others offer Try again.
+ */
 @Composable
-private fun SignInHint(onOpenSettings: () -> Unit) {
+private fun SignInHint(issue: LoginIssue?, code: String?, onOpenSettings: () -> Unit, onRetry: () -> Unit) {
+    val message = when (issue) {
+        LoginIssue.WRONG_PASSWORD -> stringResource(R.string.signin_wrong_password)
+        LoginIssue.LOCKED -> stringResource(R.string.signin_locked)
+        LoginIssue.BUSY -> stringResource(R.string.signin_busy)
+        LoginIssue.OTHER, null -> stringResource(R.string.signin_other)
+    } + (code?.let { " " + stringResource(R.string.signin_code, it) } ?: "")
     androidx.compose.material3.Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.signin_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f).padding(vertical = 12.dp),
-            )
-            androidx.compose.material3.TextButton(onClick = onOpenSettings) {
-                Text(stringResource(R.string.signin_fix))
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+            Text(message, style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.align(Alignment.End)) {
+                if (issue == LoginIssue.WRONG_PASSWORD) {
+                    androidx.compose.material3.TextButton(onClick = onOpenSettings) {
+                        Text(stringResource(R.string.signin_fix_password))
+                    }
+                } else {
+                    androidx.compose.material3.TextButton(onClick = onOpenSettings) {
+                        Text(stringResource(R.string.settings_title))
+                    }
+                    androidx.compose.material3.TextButton(onClick = onRetry) {
+                        Text(stringResource(R.string.signin_retry))
+                    }
+                }
             }
         }
     }

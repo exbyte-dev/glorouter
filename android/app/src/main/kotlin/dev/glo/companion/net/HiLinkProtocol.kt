@@ -101,12 +101,14 @@ class CleartextBlocked(val host: String) : RouterException(
     "Android blocked the connection to $host because it is not in the app's list of permitted local addresses.",
 )
 
-open class LoginFailed(message: String) : RouterException(message)
+/** [code] is the router's own error code, when it gave one. */
+open class LoginFailed(message: String, val code: String? = null) : RouterException(message)
 
 /** Someone else holds the router's one admin session, usually a browser tab. */
 class RouterBusy : LoginFailed(
     "Someone else is signed in to the router, probably in a web browser. The router allows " +
         "one at a time: sign out there or close that tab, and this app will connect again.",
+    HiLinkProtocol.ERR_TOO_MANY_SESSIONS,
 )
 
 /** The router answered with an `<error>` this client does not handle itself. */

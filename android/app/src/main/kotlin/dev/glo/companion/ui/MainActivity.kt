@@ -155,6 +155,7 @@ private fun AppRoot(viewModel: RouterViewModel, settings: RouterSettings?) {
                     onSetData = viewModel::setDataEnabled,
                     onRefresh = viewModel::refresh,
                     onOpenSettings = { settingsOpen = true },
+                    onRetrySignIn = viewModel::retrySignIn,
                 )
                 Tab.MESSAGES -> MessagesTab(messagesVm, snackbar)
                 Tab.USSD -> UssdTab(ussdVm)
