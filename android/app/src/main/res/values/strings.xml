@@ -10,7 +10,7 @@
     <string name="setup_host_label">Router address</string>
     <string name="setup_host_hint">Usually 192.168.8.1</string>
     <string name="setup_password_label">Router password</string>
-    <string name="setup_password_hint">The one on the sticker under the router, unless you changed it</string>
+    <string name="setup_password_hint">The password for the router\'s settings page (192.168.8.1). It can be different from the Wi-Fi password.</string>
     <string name="setup_advanced">Advanced</string>
     <string name="setup_username_label">Username</string>
     <string name="setup_username_hint">Usually admin</string>
@@ -164,7 +164,7 @@
     <string name="sms_parts">Sends as %1$d texts</string>
     <string name="speed_note_short">Uses about 35 MB of data.</string>
     <string name="usage_month_title">Used this month</string>
-    <string name="signin_wrong_password">The router says the password is wrong.</string>
+    <string name="signin_wrong_password">The router says the password is wrong. It needs the router\'s sign-in password, which can be different from the Wi-Fi password.</string>
     <string name="signin_locked">Too many wrong passwords, so the router has locked sign-in for a while.</string>
     <string name="signin_busy">Someone else is signed in to the router, maybe a browser or a computer. Close it, then try again.</string>
     <string name="signin_other">Couldn\'t sign in to the router.</string>
