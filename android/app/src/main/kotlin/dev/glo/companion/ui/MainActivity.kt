@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Message
 import androidx.compose.material.icons.outlined.Dialpad
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.NetworkCheck
 import androidx.compose.material.icons.outlined.SignalCellularAlt
 import androidx.compose.material3.Badge
@@ -62,7 +63,7 @@ class MainActivity : ComponentActivity() {
 
 /** The four sections, matching the web dashboard's tabs. */
 enum class Tab(val label: Int, val icon: ImageVector) {
-    SIGNAL(R.string.tab_signal, Icons.Outlined.SignalCellularAlt),
+    SIGNAL(R.string.tab_signal, Icons.Outlined.Home),
     MESSAGES(R.string.tab_messages, Icons.AutoMirrored.Outlined.Message),
     USSD(R.string.tab_ussd, Icons.Outlined.Dialpad),
     SPEED(R.string.tab_speed, Icons.Outlined.NetworkCheck),
@@ -129,16 +130,7 @@ private fun AppRoot(viewModel: RouterViewModel, settings: RouterSettings?) {
 
     Scaffold(
         topBar = {
-            AppTopBar(
-                state = state,
-                host = current.host,
-                demoMode = current.demoMode,
-                onRefresh = {
-                    viewModel.refresh()
-                    if (tab == Tab.MESSAGES) messagesVm.refresh()
-                },
-                onOpenSettings = { settingsOpen = true },
-            )
+            AppTopBar(onOpenSettings = { settingsOpen = true })
         },
         bottomBar = {
             AppBottomBar(selected = tab, unread = messages.unread) { item ->
@@ -156,18 +148,13 @@ private fun AppRoot(viewModel: RouterViewModel, settings: RouterSettings?) {
             }
             state.error?.let { ErrorBanner(it, onDismiss = viewModel::dismissError) }
 
-            // The reading this app exists to show stays on screen whichever
-            // tool is open, as the web dashboard pins its meter above its tabs.
-            AnimatedVisibility(visible = tab != Tab.SIGNAL) {
-                SignalStrip(status = state.status, everLoaded = state.everLoaded)
-            }
-
             when (tab) {
                 Tab.SIGNAL -> SignalTab(
                     state = state,
                     onSelectMode = viewModel::setMode,
                     onSetData = viewModel::setDataEnabled,
                     onRefresh = viewModel::refresh,
+                    onOpenSettings = { settingsOpen = true },
                 )
                 Tab.MESSAGES -> MessagesTab(messagesVm, snackbar)
                 Tab.USSD -> UssdTab(ussdVm)

@@ -122,7 +122,7 @@ class RouterViewModel(application: Application) : AndroidViewModel(application) 
                     it.copy(
                         refreshing = false,
                         error = if (consecutiveFailures >= StatusUiState.FAIL_THRESHOLD) {
-                            e.message
+                            friendly(e)
                         } else {
                             it.error
                         },
@@ -146,7 +146,7 @@ class RouterViewModel(application: Application) : AndroidViewModel(application) 
             } catch (e: RouterException) {
                 // Unlike a failed poll this is shown immediately: the user just
                 // pressed something and is owed an answer about it.
-                _state.update { it.copy(changingMode = null, error = e.message) }
+                _state.update { it.copy(changingMode = null, error = friendly(e)) }
             }
         }
     }
@@ -160,7 +160,7 @@ class RouterViewModel(application: Application) : AndroidViewModel(application) 
                 val applied = repository.setDataEnabled(enabled)
                 _state.update { it.copy(dataEnabled = applied, changingData = null) }
             } catch (e: RouterException) {
-                _state.update { it.copy(changingData = null, error = e.message) }
+                _state.update { it.copy(changingData = null, error = friendly(e)) }
             }
         }
     }

@@ -394,8 +394,7 @@ private fun ComposeSheet(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
-            val (parts, perPart) = SmsText.smsParts(text)
-            val unicode = text.isNotEmpty() && !SmsText.isGsm7(text)
+            val (parts, _) = SmsText.smsParts(text)
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
@@ -403,26 +402,13 @@ private fun ComposeSheet(
                 minLines = 3,
                 maxLines = 8,
                 enabled = !sending,
-                supportingText = {
-                    // Cost is decided by the encoding, and one foreign
-                    // character halves the room per part, so say so.
-                    Text(
-                        buildString {
-                            append(stringResource(R.string.sms_counter, text.length, parts, perPart))
-                            if (unicode) append(" · ").append(stringResource(R.string.sms_unicode))
-                        },
-                    )
-                },
+                // Only worth a word when it will cost more than one text.
+                supportingText = if (parts > 1) ({ Text(stringResource(R.string.sms_parts, parts)) }) else null,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (error != null && !sending) {
                 Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
-            Text(
-                stringResource(R.string.sms_cost_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             Button(
                 onClick = { onSend(number, text) },
                 enabled = !sending && number.isNotBlank() && text.isNotBlank(),

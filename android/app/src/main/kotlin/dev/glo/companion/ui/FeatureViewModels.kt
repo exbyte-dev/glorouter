@@ -117,7 +117,7 @@ class MessagesViewModel(application: Application) : AndroidViewModel(application
                     )
                 }
             } catch (e: RouterException) {
-                _state.update { it.copy(loading = false, loaded = true, error = e.message) }
+                _state.update { it.copy(loading = false, loaded = true, error = friendly(e)) }
             }
         }
     }
@@ -148,7 +148,7 @@ class MessagesViewModel(application: Application) : AndroidViewModel(application
                 loadJob?.cancel()
                 refresh()
             } catch (e: RouterException) {
-                _state.update { it.copy(working = false, error = e.message) }
+                _state.update { it.copy(working = false, error = friendly(e)) }
             }
         }
     }
@@ -165,7 +165,7 @@ class MessagesViewModel(application: Application) : AndroidViewModel(application
                 loadJob?.cancel()
                 refresh()
             } catch (e: RouterException) {
-                _state.update { it.copy(sending = false, error = e.message) }
+                _state.update { it.copy(sending = false, error = friendly(e)) }
             }
         }
     }
@@ -241,7 +241,7 @@ class UssdViewModel(application: Application) : AndroidViewModel(application), U
                     UssdState.ERROR -> UssdTurn(false, "USSD error: ${result.text}", isError = true)
                 } to (result.state == UssdState.PROMPT)
             } catch (e: RouterException) {
-                UssdTurn(false, e.message.orEmpty(), isError = true) to false
+                UssdTurn(false, friendly(e), isError = true) to false
             }
             _state.update { it.copy(turns = it.turns + turn.first, busy = false, awaitingReply = turn.second) }
         }
@@ -255,7 +255,7 @@ class UssdViewModel(application: Application) : AndroidViewModel(application), U
                 repository.ussdCancel()
                 UssdTurn(false, "Session ended.")
             } catch (e: RouterException) {
-                UssdTurn(false, e.message.orEmpty(), isError = true)
+                UssdTurn(false, friendly(e), isError = true)
             }
             _state.update { it.copy(turns = it.turns + note, busy = false, awaitingReply = false) }
         }

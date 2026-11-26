@@ -6,16 +6,16 @@
 
     <!-- Setup -->
     <string name="setup_title">Connect to your router</string>
-    <string name="setup_intro">Enter the address and password for your %1$s. Both stay on this phone.</string>
+    <string name="setup_intro">Enter the router\'s password to get started.</string>
     <string name="setup_host_label">Router address</string>
-    <string name="setup_host_hint">Usually 192.168.8.1. It is printed on a sticker on the router.</string>
+    <string name="setup_host_hint">Usually 192.168.8.1</string>
     <string name="setup_password_label">Router password</string>
-    <string name="setup_password_hint">The same password you use for the router\'s own web page.</string>
+    <string name="setup_password_hint">The one on the sticker under the router, unless you changed it</string>
     <string name="setup_advanced">Advanced</string>
     <string name="setup_username_label">Username</string>
-    <string name="setup_username_hint">Leave this as admin unless your router uses a different account.</string>
+    <string name="setup_username_hint">Usually admin</string>
     <string name="setup_password_required">Enter the router password</string>
-    <string name="setup_save">Save and connect</string>
+    <string name="setup_save">Connect</string>
     <string name="setup_show_password">Show password</string>
     <string name="setup_hide_password">Hide password</string>
 
@@ -23,9 +23,7 @@
     <string name="settings_title">Settings</string>
     <string name="settings_open">Settings</string>
     <string name="settings_back">Back</string>
-    <string name="settings_refresh_rate">Check every</string>
-    <string name="settings_seconds">%1$d seconds</string>
-    <string name="settings_privacy_note">This app talks only to your router. The one exception is the speed test, which reaches a public test server only when you start it. Nothing about you is sent anywhere.</string>
+    <string name="settings_privacy_note">Your password stays on this phone.</string>
     <string name="settings_router">Router</string>
     <string name="settings_display">Display</string>
     <string name="settings_theme">Theme</string>
@@ -34,45 +32,25 @@
     <string name="theme_dark">Dark</string>
 
     <!-- Status screen -->
-    <string name="status_signal">Signal</string>
     <string name="quality_excellent">Excellent</string>
     <string name="quality_good">Good</string>
     <string name="quality_fair">Fair</string>
     <string name="quality_weak">Weak</string>
     <string name="status_no_reading">No signal</string>
-    <string name="status_no_reading_detail">The router is not picking up a mobile network right now.</string>
+    <string name="status_no_reading_detail">The router can\'t find a mobile network.</string>
     <string name="status_bars_description">Signal %1$s, %2$d of %3$d bars</string>
-    <string name="status_dbm">%1$s %2$d dBm</string>
-    <string name="status_internet">Internet</string>
-    <string name="status_connected">Connected</string>
-    <string name="status_connecting">Connecting…</string>
-    <string name="status_disconnected">Not connected</string>
-    <string name="status_disconnecting">Disconnecting…</string>
-    <string name="status_connection_unknown">Not reported</string>
-    <string name="status_connection_reported">Router reports \"%1$s\"</string>
-    <string name="status_network_mode">Network mode</string>
-    <string name="status_mode_unknown">Not reported</string>
-    <string name="status_mode_unrecognised">Router reports \"%1$s\"</string>
-    <string name="status_on_now">On %1$s now</string>
-    <string name="status_updated">Updated %1$s</string>
+    <string name="status_network_mode">Network type</string>
     <string name="status_checking">Checking…</string>
-    <string name="status_refresh">Refresh now</string>
-    <string name="status_open_data_note">Not signed in to the router, so only the basic readings are shown.</string>
-    <string name="status_open_data_note_reason">Only the basic readings are shown. %1$s</string>
-    <string name="status_band">Band %1$s</string>
-    <string name="status_bars_of">%1$d of 5 bars</string>
-    <string name="unit_of_five_bars">of 5 bars</string>
     <string name="data_title">Mobile data</string>
     <string name="data_on">On</string>
     <string name="data_off">Off</string>
-    <string name="data_note">Turning mobile data off cuts the internet for everyone on the router. Wi-Fi stays on.</string>
+    <string name="data_note">Off cuts the internet for everyone. Wi-Fi stays on.</string>
     <string name="traffic_title">Data usage</string>
     <string name="traffic_down_now">Download now</string>
     <string name="traffic_up_now">Upload now</string>
     <string name="traffic_session">This session</string>
     <string name="traffic_connected_for">Connected for</string>
     <string name="traffic_month">This month</string>
-    <string name="unit_dbm_metric">dBm %1$s</string>
     <string name="readings_title">Readings</string>
 
     <string name="detail_network_type">Network</string>
@@ -88,25 +66,21 @@
     <string name="detail_empty">—</string>
 
     <!-- Shell -->
-    <string name="tab_signal">Signal</string>
+    <string name="tab_signal">Home</string>
     <string name="tab_messages">Messages</string>
-    <string name="tab_ussd">USSD</string>
+    <string name="tab_ussd">Codes</string>
     <string name="tab_speed">Speed</string>
-    <string name="session_signed_in">Signed in</string>
-    <string name="session_open">Basic readings</string>
-    <string name="session_connecting">Connecting…</string>
-    <string name="session_demo">Demo router</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_dismiss">Dismiss</string>
     <string name="action_done">Done</string>
     <string name="action_save">Save</string>
 
     <!-- Walk test -->
-    <string name="walk_title">Walk test</string>
+    <string name="walk_title">Signal over time</string>
     <string name="walk_caption_rsrp">RSRP · RSSI faint · 15 min</string>
     <string name="walk_caption_rssi">RSSI · 15 min</string>
     <string name="walk_caption_bars">Signal bars · 15 min</string>
-    <string name="walk_empty">Collecting readings. Keep the app open and walk around to find the best spot for the router.</string>
+    <string name="walk_empty">Keep the app open while you move the router to see where signal is best.</string>
     <string name="walk_description">Signal history graph, %1$d readings</string>
 
     <!-- Messages -->
@@ -115,20 +89,17 @@
     <string name="sms_message">Message</string>
     <string name="sms_send">Send</string>
     <string name="sms_sending">Sending…</string>
-    <string name="sms_counter">%1$d characters · %2$d part(s) of %3$d</string>
-    <string name="sms_unicode">Unicode</string>
-    <string name="sms_cost_note">Sent from the router\'s SIM, and charged to it at the usual rate per part.</string>
     <string name="sms_to">To %1$s</string>
     <string name="sms_reply">Reply</string>
     <string name="sms_mark_read">Mark read</string>
     <string name="sms_delete">Delete</string>
     <string name="sms_delete_one">Delete this message?</string>
     <string name="sms_delete_many">Delete %1$d messages?</string>
-    <string name="sms_delete_body">They are removed from the router for good. This cannot be undone.</string>
+    <string name="sms_delete_body">This can\'t be undone.</string>
     <string name="sms_select_all">Select all</string>
     <string name="sms_selected">%1$d selected</string>
     <string name="sms_empty">No messages</string>
-    <string name="sms_empty_detail">Texts sent to the router\'s SIM appear here. Pull down to check again.</string>
+    <string name="sms_empty_detail">Texts sent to the router\'s SIM show up here.</string>
 
     <!-- USSD -->
     <string name="ussd_saved">Saved codes</string>
@@ -142,12 +113,12 @@
     <string name="ussd_remove">Remove %1$s</string>
     <string name="ussd_send">Send</string>
     <string name="ussd_reply_placeholder">Reply</string>
-    <string name="ussd_reply_hint">The network is waiting for your reply.</string>
-    <string name="ussd_end">End session</string>
+    <string name="ussd_reply_hint">Reply with a number</string>
+    <string name="ussd_end">End</string>
     <string name="ussd_clear">Clear</string>
-    <string name="ussd_waiting">Waiting for the network…</string>
-    <string name="ussd_empty">Dial a USSD code</string>
-    <string name="ussd_empty_detail">Check balances and buy bundles on the router\'s SIM. Save the codes you use often.</string>
+    <string name="ussd_waiting">Waiting for a reply…</string>
+    <string name="ussd_empty">Dial a code</string>
+    <string name="ussd_empty_detail">For example your balance code.</string>
 
     <!-- Speed test -->
     <string name="speed_download">Download</string>
@@ -161,11 +132,7 @@
     <string name="speed_measuring_ping">Measuring latency…</string>
     <string name="speed_measuring_down">Downloading…</string>
     <string name="speed_measuring_up">Uploading…</string>
-    <string name="speed_last_run">Last run at %1$s</string>
-    <string name="speed_not_run">Not run yet</string>
-    <string name="speed_about">About this test</string>
-    <string name="speed_note">Measures this phone\'s connection to %1$s, so connect to the router\'s Wi-Fi first. It only runs when you press the button, and uses up to about 35 MB of data.</string>
-    <string name="speed_demo_note">Demo mode: these results are simulated. Nothing is downloaded or uploaded.</string>
+    <string name="speed_demo_note">Demo: these results are made up.</string>
 
     <!-- Quick Settings tile -->
     <string name="tile_label">Router signal</string>
@@ -173,14 +140,30 @@
     <string name="tile_no_signal">No signal</string>
 
     <!-- Mode switching -->
-    <string name="mode_change_note">Switching takes a few seconds and briefly drops the internet while the router reconnects. Your Wi-Fi stays on.</string>
+    <string name="mode_change_note">Changing this drops the internet for a few seconds.</string>
 
     <!-- Demo mode: lets the app be evaluated, and reviewed, without a router -->
-    <string name="demo_try">Try it without a router</string>
-    <string name="demo_explain">See how the app looks using sample readings. Nothing is sent anywhere.</string>
-    <string name="demo_banner">Demo mode — these are sample readings, not your router.</string>
+    <string name="demo_try">Try the demo</string>
+    <string name="demo_explain">No router nearby? Have a look around first.</string>
+    <string name="demo_banner">Demo — not your real router</string>
     <string name="demo_exit">Leave demo</string>
 
     <!-- Lockout warning, shown wherever a password is entered -->
-    <string name="lockout_warning">The router locks the account after several wrong passwords, so double-check it before saving. It also allows only one sign-in at a time: sign out of the router\'s web page in any browser first.</string>
+    <string name="lockout_warning">Too many wrong passwords will lock the router for a while.</string>
+    <string name="hero_signal">Signal</string>
+    <string name="internet_ok">Internet is working</string>
+    <string name="internet_connecting">Connecting to the internet…</string>
+    <string name="internet_down">No internet right now</string>
+    <string name="signin_hint">Couldn\'t sign in to the router, so some details are hidden.</string>
+    <string name="signin_fix">Fix</string>
+    <string name="more_show">More options</string>
+    <string name="more_hide">Fewer options</string>
+    <string name="err_unreachable">Can\'t reach the router. Is this phone on its Wi-Fi?</string>
+    <string name="err_address">That router address isn\'t supported.</string>
+    <string name="err_busy">Someone is signed in to the router on another device. Trying again shortly.</string>
+    <string name="err_login">Couldn\'t sign in. Check the password in Settings.</string>
+    <string name="err_generic">Something went wrong. Please try again.</string>
+    <string name="sms_parts">Sends as %1$d texts</string>
+    <string name="speed_note_short">Uses about 35 MB of data.</string>
+    <string name="usage_month_title">Used this month</string>
 </resources>

@@ -20,11 +20,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CellTower
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -32,6 +32,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -65,6 +72,7 @@ fun SignalTab(
     onSelectMode: (NetworkMode) -> Unit,
     onSetData: (Boolean) -> Unit,
     onRefresh: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     PullToRefreshBox(
         isRefreshing = state.refreshing && state.everLoaded,
@@ -78,79 +86,45 @@ fun SignalTab(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            HeroCard(reading = state.status?.reading, everLoaded = state.everLoaded)
-
             val status = state.status
-            if (status != null) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                ) {
-                    StatTile(
-                        icon = Icons.Outlined.Public,
-                        label = stringResource(R.string.status_internet),
-                        value = connectionWord(status.connection),
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
-                    StatTile(
-                        icon = Icons.Outlined.CellTower,
-                        label = stringResource(R.string.detail_network_type),
-                        value = status.networkType.ifBlank { stringResource(R.string.detail_empty) },
-                        sub = listOfNotNull(
-                            status.operator.takeIf { it.isNotBlank() },
-                            status.band.takeIf { it.isNotBlank() }?.let { stringResource(R.string.status_band, it) },
-                        ).joinToString(" · ").ifEmpty { null },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
+            HeroCard(status = status, everLoaded = state.everLoaded)
+
+            // The one usage figure people actually ask about.
+            status?.traffic?.let { t ->
+                val month = listOfNotNull(t.monthDown, t.monthUp).takeIf { it.isNotEmpty() }?.sum()
+                if (month != null) {
+                    SectionCard(title = stringResource(R.string.usage_month_title)) {
+                        Text(bytes(month), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
 
-            ModeCard(mode = state.mode, changingMode = state.changingMode, onSelect = onSelectMode)
+            // Signed out still shows the bars; say so once, with the fix.
+            if (status != null && !status.authed) SignInHint(onOpenSettings)
 
-            if (state.dataEnabled != null || state.changingData != null) {
-                DataSwitchCard(enabled = state.dataEnabled, changing = state.changingData, onSet = onSetData)
-            }
-
-            WalkTestCard(state.history)
-
-            if (status != null) {
-                status.traffic?.let { TrafficCard(it) }
-                ReadingsCard(status)
-                if (!status.authed) {
-                    Text(
-                        text = status.note?.let { stringResource(R.string.status_open_data_note_reason, it) }
-                            ?: stringResource(R.string.status_open_data_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            // Everything a non-technical person never needs, folded away.
+            MoreSection {
+                ModeCard(mode = state.mode, changingMode = state.changingMode, onSelect = onSelectMode)
+                if (state.dataEnabled != null || state.changingData != null) {
+                    DataSwitchCard(enabled = state.dataEnabled, changing = state.changingData, onSet = onSetData)
                 }
+                status?.traffic?.let { TrafficCard(it) }
+                WalkTestCard(state.history)
+                if (status != null) ReadingsCard(status)
             }
-
-            Text(
-                text = state.lastUpdatedEpochMs?.let {
-                    stringResource(R.string.status_updated, formatTime(it))
-                } ?: stringResource(R.string.status_checking),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
         }
     }
 }
 
 /**
- * The headline: bars and a word, big, with the dBm figure beside it. Someone
- * who does not know what RSRP is should still be able to read it at a glance.
+ * The whole answer at a glance: bars, one word, and whether the internet
+ * works. No numbers here; they live under More options.
  */
 @Composable
-private fun HeroCard(reading: SignalReading?, everLoaded: Boolean) {
+fun HeroCard(status: RouterStatus?, everLoaded: Boolean) {
+    val reading = status?.reading
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(
-                text = stringResource(R.string.status_signal),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (reading == null) {
                 Text(
                     text = stringResource(if (everLoaded) R.string.status_no_reading else R.string.status_checking),
@@ -158,8 +132,8 @@ private fun HeroCard(reading: SignalReading?, everLoaded: Boolean) {
                 )
                 if (everLoaded) {
                     Text(
-                        text = stringResource(R.string.status_no_reading_detail),
-                        style = MaterialTheme.typography.bodyMedium,
+                        stringResource(R.string.status_no_reading_detail),
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
@@ -177,112 +151,111 @@ private fun HeroCard(reading: SignalReading?, everLoaded: Boolean) {
                     contentDescription = stringResource(
                         R.string.status_bars_description, word, reading.bars, SignalLevel.MAX_BARS,
                     ),
-                    barWidth = 12.dp,
-                    shortestBar = 14.dp,
-                    barStep = 12.dp,
-                    gap = 6.dp,
+                    barWidth = 14.dp,
+                    shortestBar = 16.dp,
+                    barStep = 14.dp,
+                    gap = 7.dp,
                 )
-                Spacer(Modifier.width(20.dp))
+                Spacer(Modifier.width(24.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
+                        text = stringResource(R.string.hero_signal),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
                         text = word,
-                        style = MaterialTheme.typography.headlineLarge,
+                        style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = tint,
                     )
-                    Row(verticalAlignment = Alignment.Bottom) {
+                }
+                friendlyNetwork(status.networkType)?.let { network ->
+                    androidx.compose.material3.Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = MaterialTheme.shapes.small,
+                    ) {
                         Text(
-                            text = reading.dbm.toString(),
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = if (reading.metric.isDbm) stringResource(R.string.unit_dbm_metric, reading.metric.label)
-                            else stringResource(R.string.unit_of_five_bars),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 3.dp),
+                            network,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         )
                     }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                LinearProgressIndicator(
-                    progress = { reading.fraction },
-                    color = tint,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    strokeCap = StrokeCap.Round,
-                    drawStopIndicator = {},
-                    gapSize = 0.dp,
-                    modifier = Modifier.fillMaxWidth().height(8.dp),
-                )
-                Row(Modifier.fillMaxWidth()) {
-                    Text(
-                        reading.metric.floor.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        reading.metric.ceiling.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            LinearProgressIndicator(
+                progress = { reading.fraction },
+                color = tint,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                strokeCap = StrokeCap.Round,
+                drawStopIndicator = {},
+                gapSize = 0.dp,
+                modifier = Modifier.fillMaxWidth().height(10.dp),
+            )
+            InternetLine(status.connection)
+        }
+    }
+}
+
+/** "Internet is working", with a coloured dot. */
+@Composable
+private fun InternetLine(connection: ConnectionState) {
+    val (text, color) = when (connection) {
+        ConnectionState.Connected -> stringResource(R.string.internet_ok) to qualityColor(SignalLevel.GOOD)
+        ConnectionState.Connecting -> stringResource(R.string.internet_connecting) to qualityColor(SignalLevel.FAIR)
+        ConnectionState.Unknown -> return
+        else -> stringResource(R.string.internet_down) to qualityColor(SignalLevel.WEAK)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.size(10.dp).background(color, androidx.compose.foundation.shape.CircleShape),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun SignInHint(onOpenSettings: () -> Unit) {
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.signin_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f).padding(vertical = 12.dp),
+            )
+            androidx.compose.material3.TextButton(onClick = onOpenSettings) {
+                Text(stringResource(R.string.signin_fix))
             }
         }
     }
 }
 
+/** A collapsed "More options" section. Closed every time the app opens. */
 @Composable
-private fun StatTile(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    sub: String? = null,
-) {
-    ElevatedCard(modifier = modifier) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text(value, style = MaterialTheme.typography.titleMedium)
-            if (sub != null) {
-                Text(
-                    sub,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+fun MoreSection(content: @Composable () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    androidx.compose.material3.TextButton(
+        onClick = { open = !open },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(stringResource(if (open) R.string.more_hide else R.string.more_show))
+        Spacer(Modifier.width(4.dp))
+        Icon(
+            if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+            contentDescription = null,
+        )
     }
+    if (open) content()
 }
 
 @Composable
 private fun ModeCard(mode: NetModeState?, changingMode: NetworkMode?, onSelect: (NetworkMode) -> Unit) {
     SectionCard(title = stringResource(R.string.status_network_mode)) {
-        Text(
-            text = when {
-                mode == null -> stringResource(R.string.status_checking)
-                mode.configured != null -> mode.configured.label
-                mode.configuredRaw.isNotEmpty() -> stringResource(R.string.status_mode_unrecognised, mode.configuredRaw)
-                else -> stringResource(R.string.status_mode_unknown)
-            } + (mode?.currentNetwork?.takeIf { it.isNotEmpty() }
-                ?.let { " · " + stringResource(R.string.status_on_now, it) } ?: ""),
-            style = MaterialTheme.typography.bodyMedium,
-        )
         ModeControl(mode = mode, changingMode = changingMode, onSelect = onSelect)
     }
 }
@@ -415,16 +388,6 @@ private fun ReadingsCard(status: RouterStatus) {
     }
 }
 
-@Composable
-private fun connectionWord(connection: ConnectionState): String = when (connection) {
-    ConnectionState.Connected -> stringResource(R.string.status_connected)
-    ConnectionState.Connecting -> stringResource(R.string.status_connecting)
-    ConnectionState.Disconnected -> stringResource(R.string.status_disconnected)
-    ConnectionState.Unknown -> stringResource(R.string.status_connection_unknown)
-    ConnectionState.Disconnecting -> stringResource(R.string.status_disconnecting)
-    is ConnectionState.Reported -> stringResource(R.string.status_connection_reported, connection.raw)
-}
-
 /** The cellular data switch from the Glo dashboard. Off cuts the internet; Wi-Fi stays up. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -513,4 +476,3 @@ private fun duration(seconds: Long): String {
     }
 }
 
-fun formatTime(epochMs: Long): String = DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(epochMs))

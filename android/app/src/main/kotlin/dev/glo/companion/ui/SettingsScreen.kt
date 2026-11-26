@@ -269,16 +269,6 @@ fun SettingsScreen(
                     }
                 }
 
-                Text(stringResource(R.string.settings_refresh_rate), style = MaterialTheme.typography.bodyMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RouterSettings.POLL_CHOICES.forEach { seconds ->
-                        FilterChip(
-                            selected = settings.pollSeconds == seconds,
-                            onClick = { onPollSecondsChange(seconds) },
-                            label = { Text(stringResource(R.string.settings_seconds, seconds)) },
-                        )
-                    }
-                }
             }
 
             Text(

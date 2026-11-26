@@ -112,21 +112,11 @@ fun SpeedContent(state: SpeedUiState, targetHost: String, demoMode: Boolean, vie
         }
 
         Text(
-            text = state.finishedAtMs?.let { stringResource(R.string.speed_last_run, formatTime(it)) }
-                ?: stringResource(R.string.speed_not_run),
+            text = stringResource(if (demoMode) R.string.speed_demo_note else R.string.speed_note_short),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
-
-        SectionCard(title = stringResource(R.string.speed_about)) {
-            Text(
-                text = if (demoMode) stringResource(R.string.speed_demo_note)
-                else stringResource(R.string.speed_note, targetHost),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 

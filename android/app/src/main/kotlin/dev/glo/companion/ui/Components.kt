@@ -46,56 +46,34 @@ import dev.glo.companion.ui.theme.QualityColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppTopBar(
-    state: StatusUiState,
-    host: String,
-    demoMode: Boolean,
-    onRefresh: () -> Unit,
-    onOpenSettings: () -> Unit,
-) {
-    val status = state.status
-    // Mirrors the web header's session dot: green when signed in, amber when
-    // only the open readings are available, grey before the first answer.
-    val (dot, word) = when {
-        demoMode -> MaterialTheme.colorScheme.tertiary to stringResource(R.string.session_demo)
-        status == null -> MaterialTheme.colorScheme.outline to stringResource(R.string.session_connecting)
-        status.authed -> qualityColor(SignalLevel.GOOD) to stringResource(R.string.session_signed_in)
-        else -> qualityColor(SignalLevel.FAIR) to stringResource(R.string.session_open)
-    }
+fun AppTopBar(onOpenSettings: () -> Unit) {
     TopAppBar(
         title = {
-            Column {
-                Text(
-                    stringResource(R.string.device_name),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).background(dot, CircleShape))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = if (demoMode) word else "$word · $host",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
         },
         actions = {
-            IconButton(onClick = onRefresh, enabled = !state.refreshing) {
-                if (state.refreshing) {
-                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                } else {
-                    Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.status_refresh))
-                }
-            }
             IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings_open))
             }
         },
     )
+}
+
+/** "LTE" means nothing to most people; "4G" does. Null when there is nothing to say. */
+fun friendlyNetwork(raw: String): String? {
+    val t = raw.trim().uppercase()
+    return when {
+        t.isEmpty() || t == "NO SERVICE" -> null
+        t.startsWith("LTE") || t.contains("4G") -> "4G"
+        t.contains("NR") || t.contains("5G") -> "5G"
+        t in setOf("WCDMA", "UMTS", "HSPA", "HSPA+", "HSDPA", "HSUPA", "DC-HSPA+", "TD-SCDMA") || t.contains("3G") -> "3G"
+        t in setOf("GSM", "GPRS", "EDGE") || t.contains("2G") -> "2G"
+        else -> raw.trim()
+    }
 }
 
 @Composable
@@ -155,70 +133,6 @@ fun ErrorBanner(message: String, modifier: Modifier = Modifier, onDismiss: (() -
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                     )
                 }
-            }
-        }
-    }
-}
-
-/**
- * The one-line meter pinned above the Messages, USSD and Speed tabs, the
- * equivalent of the web dashboard's collapsed headbar.
- */
-@Composable
-fun SignalStrip(status: RouterStatus?, everLoaded: Boolean) {
-    val reading = status?.reading
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (reading == null) {
-                    Text(
-                        text = stringResource(if (everLoaded) R.string.status_no_reading else R.string.status_checking),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    return@Row
-                }
-                val tint = qualityColor(reading.level)
-                val word = stringResource(qualityWord(reading.level))
-                SignalBars(
-                    bars = reading.bars,
-                    tint = tint,
-                    contentDescription = stringResource(
-                        R.string.status_bars_description, word, reading.bars, SignalLevel.MAX_BARS,
-                    ),
-                    barWidth = 5.dp,
-                    shortestBar = 5.dp,
-                    barStep = 4.dp,
-                    gap = 2.dp,
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(word, style = MaterialTheme.typography.titleSmall, color = tint)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    if (reading.metric.isDbm) stringResource(R.string.status_dbm, reading.metric.label, reading.dbm)
-                    else stringResource(R.string.status_bars_of, reading.dbm),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.weight(1f))
-                status.networkType.takeIf { it.isNotBlank() }?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (reading != null) {
-                Spacer(Modifier.size(8.dp))
-                LinearProgressIndicator(
-                    progress = { reading.fraction },
-                    color = qualityColor(reading.level),
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    strokeCap = StrokeCap.Round,
-                    drawStopIndicator = {},
-                    gapSize = 0.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
     }
