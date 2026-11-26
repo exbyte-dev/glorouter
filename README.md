@@ -21,6 +21,15 @@ Replicates the high-usability architecture of [`zltrouter`](https://github.com/e
 
 ---
 
+## Android app
+
+[`android/`](android/) is an Android port of the client and the dashboard — signal,
+network mode, the data switch, data usage, SMS, USSD and a speed test — for
+using the router from a phone without running anything on a computer. See
+[`android/README.md`](android/README.md).
+
+---
+
 ## Installation & Quick Start
 
 Needs [pipx](https://pipx.pypa.io). It puts `glorouter` on your PATH in an isolated environment, and works the same on Linux, macOS, and Windows:
